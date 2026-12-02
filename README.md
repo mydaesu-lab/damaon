@@ -37,13 +37,21 @@ og-src.html       # og-image 소스
 `data/products.json` 의 `items` 배열에 항목을 추가하고 `python3 build.py`.
 `sitemap.xml`의 `lastmod`도 `build.py` 안에서 함께 갱신됩니다.
 
+## 방문 통계 (GA4)
+
+Google Analytics 4 측정 ID `G-GFRNHP2GC4` 로 방문과 상품 링크 클릭을 집계합니다(제로포켓과 같은 속성).
+
+- 모든 페이지: `gtag('config', 'G-GFRNHP2GC4')` — gtag.js·스니펫은 `build.py` 의 `<head>` 에서 생성됩니다.
+- 상품 클릭: 카드의 `쿠팡 ↗`·상세 모달의 `쿠팡에서 상품 보기 ↗` 를 누르면 `coupang_click` 이벤트가 `item_id`, `item_name`, `placement`(`card` / `modal`)와 함께 전송됩니다.
+- 광고 차단기로 gtag.js 가 막혀도 `typeof gtag === 'function'` 확인 후 조용히 건너뛰므로 JS 오류가 나지 않습니다.
+
 ## 검증
 
 ```bash
 LD_LIBRARY_PATH=/workspace/.tmp-chromelibs/usr/lib/x86_64-linux-gnu:$LD_LIBRARY_PATH python3 verify.py
 ```
 
-43개 항목(3개 뷰포트 콘솔 오류·가로 넘침·이미지 로드 + 필터·검색·모달·키보드)을 검사합니다.
+70개 항목(3개 뷰포트 콘솔 오류·가로 넘침·이미지 로드 + 필터·검색·모달·키보드 + GA4 클릭 이벤트·차단기 환경)을 검사합니다.
 
 ## 고지
 

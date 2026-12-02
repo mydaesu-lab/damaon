@@ -191,6 +191,69 @@ with sync_playwright() as p:
 
     note("상호작용 중 콘솔 오류 0", len(errs) == 0, "; ".join(errs[:4]))
     ctx.close()
+
+    # ---------------- GA4: 방문 통계 + 쿠팡 클릭 이벤트 ----------------
+    def coupang_events(placement):
+        return page.evaluate(
+            """(placement) => (window.dataLayer || [])
+                 .filter(a => a && a[0] === 'event' && a[1] === 'coupang_click')
+                 .map(a => a[2])
+                 .filter(p => p && p.placement === placement)""", placement)
+
+    def block_link_navigation():
+        page.evaluate("""() => document.addEventListener('click', e => {
+            if (e.target.closest('a[target="_blank"]')) e.preventDefault();
+        }, true);""")
+
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="ko-KR")
+    page = ctx.new_page()
+    ga_errs = []
+    page.on("console", lambda m: ga_errs.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: ga_errs.append(str(e)))
+    page.goto(URL, wait_until="load")
+    page.wait_for_timeout(800)
+    note("GA4: gtag.js G-GFRNHP2GC4 태그", page.evaluate(
+        "() => Array.from(document.scripts).some(s => (s.src || '').includes('googletagmanager.com/gtag/js?id=G-GFRNHP2GC4'))"), "")
+    note("GA4: gtag config G-GFRNHP2GC4 호출", page.evaluate(
+        "() => (window.dataLayer || []).some(a => a && a[0] === 'config' && a[1] === 'G-GFRNHP2GC4')"), "")
+    block_link_navigation()
+    page.click('.card[data-id="buri"] .card-shop')
+    page.wait_for_timeout(250)
+    ev = coupang_events("card")
+    note("GA4: 카드 쿠팡 클릭 → coupang_click", len(ev) >= 1, str(ev))
+    note("GA4: 카드 이벤트 item_id/item_name", bool(ev) and ev[-1].get("item_id") == "buri" and ev[-1].get("item_name") == "대방어", str(ev[-1] if ev else ""))
+    page.click('.card[data-id="oyster"] .card-title .card-open')
+    page.wait_for_timeout(300)
+    page.click("#modalBuy")
+    page.wait_for_timeout(250)
+    ev = coupang_events("modal")
+    note("GA4: 모달 CTA 클릭 → coupang_click", len(ev) >= 1, str(ev))
+    note("GA4: 모달 이벤트 item_id/item_name", bool(ev) and ev[-1].get("item_id") == "oyster" and ev[-1].get("item_name") == "통영 생굴", str(ev[-1] if ev else ""))
+    note("GA4: 클릭 후 콘솔 오류 0", len(ga_errs) == 0, "; ".join(ga_errs[:4]))
+    ctx.close()
+
+    # 광고 차단기로 gtag.js 가 막힌 상황에서도 오류 없이 동작해야 함
+    ctx = browser.new_context(viewport={"width": 1280, "height": 800}, locale="ko-KR")
+    ctx.route("**/*googletagmanager.com/**", lambda route: route.abort())
+    page = ctx.new_page()
+    blocked_errs = []
+    page.on("console", lambda m: blocked_errs.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+    page.on("pageerror", lambda e: blocked_errs.append(str(e)))
+    page.goto(URL, wait_until="load")
+    page.wait_for_timeout(600)
+    block_link_navigation()
+    page.click('.card[data-id="tangerine"] .card-shop')
+    page.wait_for_timeout(250)
+    note("GA4: gtag.js 차단 시 JS 오류 0", len(blocked_errs) == 0, "; ".join(blocked_errs[:4]))
+    # gtag 함수 자체가 없는 환경 시뮬레이션
+    page.evaluate("() => { window.gtag = undefined; }")
+    page.click('.card[data-id="strawberry"] .card-shop')
+    page.wait_for_timeout(250)
+    note("GA4: gtag 없을 때 클릭해도 JS 오류 0", len(blocked_errs) == 0, "; ".join(blocked_errs[:4]))
+    note("GA4: gtag 없어도 쿠팡 링크 유지", page.evaluate(
+        "() => (document.querySelector('.card[data-id=\"strawberry\"] .card-shop') || {}).href || ''").startswith("https://link.coupang.com/a/"), "")
+    ctx.close()
+
     browser.close()
 
 # ---------------- 1280 / 360 중간 스크롤 화면 ----------------

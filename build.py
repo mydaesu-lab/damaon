@@ -159,6 +159,15 @@ HTML = f"""<!DOCTYPE html>
 <meta name="twitter:description" content="12월 제철 8종, 고르는 법과 보관법까지. 담아온상회.">
 <meta name="twitter:image" content="{SITE}assets/og-image.png">
 
+<!-- Google Analytics 4 (방문·클릭 통계) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GFRNHP2GC4"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){{dataLayer.push(arguments);}}
+  gtag('js', new Date());
+  gtag('config', 'G-GFRNHP2GC4');
+</script>
+
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="alternate" type="application/rss+xml" title="담아온상회" href="{SITE}sitemap.xml">
@@ -367,6 +376,8 @@ table.cal tbody td{{text-align:center;padding:9px 6px;border-bottom:1px solid #f
 .disclosure h3{{margin:0 0 8px;font-size:12px;font-weight:800;letter-spacing:.06em;color:#e8d6a8}}
 .disclosure p{{margin:0;font-size:12.5px;line-height:1.7}}
 .disclosure p+p{{margin-top:8px}}
+.disclosure h3.disc-sub{{margin-top:14px;padding-top:13px;border-top:1px solid rgba(247,241,228,.16)}}
+.disclosure code{{font-size:11.5px;background:rgba(247,241,228,.1);padding:1px 5px;border-radius:5px;white-space:nowrap}}
 .footer-bottom{{max-width:var(--maxw);margin:0 auto;padding:16px 18px 30px;border-top:1px solid rgba(247,241,228,.12);
   display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:11.5px;color:rgba(247,241,228,.45)}}
 .top-link{{color:rgba(247,241,228,.7);text-decoration:none;font-weight:700}}
@@ -580,6 +591,8 @@ table.cal tbody td{{text-align:center;padding:9px 6px;border-bottom:1px solid #f
       <h3>쿠팡 파트너스 고지</h3>
       <p>이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
       <p>상품 링크는 쿠팡 파트너스 링크로 연결되며, 구매 가격은 일반 구매와 동일합니다.</p>
+      <h3 class="disc-sub">방문 통계</h3>
+      <p>방문자 수와 상품 링크 클릭 같은 이용 기록을 Google Analytics 4(<code>G-GFRNHP2GC4</code>)로 익명 수집합니다. 이름·전화번호처럼 개인을 알아볼 수 있는 값은 보내지 않습니다.</p>
     </div>
   </div>
   <div class="footer-bottom">
@@ -696,6 +709,22 @@ const PRODUCTS = {PRODUCTS_JS};
     if (p && a && p.affiliateUrl) a.href = p.affiliateUrl;
   }});
 
+  /* ---------- GA4: 쿠팡 CTA 클릭 이벤트 ----------
+     광고 차단기로 gtag.js 가 막혀도 오류 없이 넘어가도록 함수 존재를 먼저 확인합니다. */
+  function trackCoupang(id, placement) {{
+    const p = byId[id];
+    if (!p || typeof gtag !== "function") return;
+    gtag("event", "coupang_click", {{
+      item_id: p.id,
+      item_name: p.name,
+      placement: placement
+    }});
+  }}
+  cards.forEach(card => {{
+    const a = $(".card-shop", card);
+    if (a) a.addEventListener("click", () => trackCoupang(card.dataset.id, "card"));
+  }});
+
   /* ---------- modal ---------- */
   const modal = $("#modal");
   const panel = $(".modal-panel", modal);
@@ -707,8 +736,10 @@ const PRODUCTS = {PRODUCTS_JS};
   const modalHook = $("#modalHook");
   const modalParts = $("#modalParts");
   const modalBuy = $("#modalBuy");
+  modalBuy.addEventListener("click", () => trackCoupang(currentId, "modal"));
   const closeBtn = $("#modalClose");
   let lastFocus = null;
+  let currentId = null;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({{ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }})[c]);
 
   function part(ico, title, inner, cls) {{
@@ -721,6 +752,7 @@ const PRODUCTS = {PRODUCTS_JS};
   function open(id) {{
     const p = byId[id];
     if (!p) return;
+    currentId = p.id;
     lastFocus = document.activeElement;
     modalImg.src = "assets/items/" + p.image + "-800.webp";
     modalImg.alt = p.region + " " + p.name;
