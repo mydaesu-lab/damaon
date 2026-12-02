@@ -9,6 +9,17 @@ OUT = pathlib.Path("/workspace/browser")
 OUT.mkdir(exist_ok=True)
 res = {"url": URL, "checks": [], "problems": []}
 
+EXPECTED = [
+    {"id": "buri", "name": "대방어", "url": "https://link.coupang.com/a/i8Pr4qGjq8"},
+    {"id": "oyster", "name": "통영 생굴", "url": "https://link.coupang.com/a/i8PxZBUgdo"},
+    {"id": "gwamegi", "name": "구룡포 과메기", "url": "https://link.coupang.com/a/i8PK6CKJs4"},
+    {"id": "cockle", "name": "벌교 새꼬막", "url": "https://link.coupang.com/a/i8PUUPrUTA"},
+    {"id": "abalone", "name": "완도 활전복", "url": "https://link.coupang.com/a/i8PX025bDE"},
+    {"id": "tangerine", "name": "제주 감귤", "url": "https://link.coupang.com/a/i8Qh1jiOd2"},
+    {"id": "strawberry", "name": "설향 딸기", "url": "https://link.coupang.com/a/i8QvcVrPCS"},
+    {"id": "sweetpotato", "name": "해남 꿀고구마", "url": "https://link.coupang.com/a/i8QE649iaj"},
+]
+
 
 def note(name, ok, detail=""):
     res["checks"].append({"check": name, "ok": bool(ok), "detail": detail})
@@ -46,7 +57,7 @@ with sync_playwright() as p:
     pg.click('.card[data-id="buri"] .card-title .card-open')
     pg.wait_for_timeout(500)
     note("PC 모달 열림", pg.is_visible(".modal.open"), "")
-    note("PC 모달 CTA 절대주소", pg.get_attribute("#modalBuy", "href").startswith("https://www.coupang.com/"), pg.get_attribute("#modalBuy", "href"))
+    note("PC 모달 CTA 절대주소", pg.get_attribute("#modalBuy", "href").startswith("https://link.coupang.com/a/"), pg.get_attribute("#modalBuy", "href"))
     pg.screenshot(path=str(OUT / "live-damaon-modal-pc.png"))
     ctx.close()
 
@@ -86,6 +97,22 @@ with sync_playwright() as p:
     pg.wait_for_timeout(300)
     n = pg.evaluate("() => Array.from(document.querySelectorAll('.card')).filter(c=>!c.hidden).length")
     note("라이브 검색 동작", n == 1, f"visible={n}")
+
+    # ---- 8개 파트너스 링크 정확 반영 확인 (라이브 DOM) ----
+    pg.fill("#search", "")
+    pg.wait_for_timeout(250)
+    for it in EXPECTED:
+        href = pg.get_attribute(f'.card[data-id="{it["id"]}"] .card-shop', "href")
+        note(f"라이브 카드 {it['id']} 링크 일치", href == it["url"], f"{href} != {it['url']}")
+        pg.eval_on_selector(f'.card[data-id="{it["id"]}"] .card-title .card-open', "b => b.click()")
+        pg.wait_for_timeout(300)
+        mhref = pg.get_attribute("#modalBuy", "href")
+        note(f"라이브 모달 {it['id']} CTA 일치", mhref == it["url"], f"{mhref} != {it['url']}")
+        pg.keyboard.press("Escape")
+        pg.wait_for_timeout(150)
+    hrefs = pg.eval_on_selector_all(".card-shop", "els => els.map(e => e.getAttribute('href'))")
+    note("라이브 링크 8개 모두 link.coupang.com/a/", len(hrefs) == 8 and all(h and h.startswith("https://link.coupang.com/a/") for h in hrefs), str(hrefs))
+    note("라이브에 옛 검색 링크 없음", not any(h and "np/search" in h for h in hrefs), str([h for h in hrefs if h and "np/search" in h]))
     ctx.close()
     b.close()
 

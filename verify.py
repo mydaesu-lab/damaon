@@ -159,9 +159,20 @@ with sync_playwright() as p:
     page.wait_for_timeout(200)
     note("배경 클릭 닫기", not page.is_visible(".modal.open"), "")
 
-    # 카드 링크가 실제 쿠팡 검색 URL인지
-    card_href = page.get_attribute('.card[data-id="cockle"] .card-shop', "href")
-    note("카드 링크 = 쿠팡 검색", card_href.startswith("https://www.coupang.com/np/search?q="), card_href)
+    # 8개 카드·모달 CTA가 products.json 의 쿠팡파트너스 링크와 정확히 일치하는지
+    items = json.loads((ROOT / "data" / "products.json").read_text(encoding="utf-8"))["items"]
+    for it in items:
+        card_href = page.get_attribute(f'.card[data-id="{it["id"]}"] .card-shop', "href")
+        note(f"카드 링크 {it['id']} = 파트너스 링크", card_href == it["affiliateUrl"], f"{card_href} != {it['affiliateUrl']}")
+        page.click(f'.card[data-id="{it["id"]}"] .card-title .card-open')
+        page.wait_for_timeout(220)
+        m_href = page.get_attribute("#modalBuy", "href")
+        note(f"모달 CTA {it['id']} = 파트너스 링크", m_href == it["affiliateUrl"], f"{m_href} != {it['affiliateUrl']}")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(120)
+    all_hrefs = page.eval_on_selector_all(".card-shop", "els => els.map(e => e.getAttribute('href'))")
+    note("8개 링크 모두 link.coupang.com/a/", len(all_hrefs) == 8 and all(h and h.startswith("https://link.coupang.com/a/") for h in all_hrefs), str(all_hrefs))
+    note("옛 쿠팡 검색 링크 잔존 없음", not any(h and "coupang.com/np/search" in h for h in all_hrefs), str([h for h in all_hrefs if h and "np/search" in h]))
 
     # 제철 달력 링크
     page.click('.cal-open[data-open="tangerine"]')

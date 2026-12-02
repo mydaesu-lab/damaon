@@ -579,7 +579,7 @@ table.cal tbody td{{text-align:center;padding:9px 6px;border-bottom:1px solid #f
     <div class="disclosure">
       <h3>쿠팡 파트너스 고지</h3>
       <p>이 사이트는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
-      <p>상품 링크는 쿠팡 검색 결과로 연결되며, 구매 가격은 일반 구매와 동일합니다.</p>
+      <p>상품 링크는 쿠팡 파트너스 링크로 연결되며, 구매 가격은 일반 구매와 동일합니다.</p>
     </div>
   </div>
   <div class="footer-bottom">
@@ -600,7 +600,7 @@ table.cal tbody td{{text-align:center;padding:9px 6px;border-bottom:1px solid #f
         <div class="m-meta" id="modalMeta"></div>
         <p class="m-hook" id="modalHook"></p>
         <div id="modalParts"></div>
-        <p class="shop-note">링크는 쿠팡 검색 결과로 연결됩니다. 가격·재고는 판매처 기준이며, 구매 시 이 사이트가 일정액의 수수료를 받을 수 있습니다.</p>
+        <p class="shop-note">링크는 쿠팡 파트너스 링크로 연결됩니다. 가격·재고는 판매처 기준이며, 구매 시 이 사이트가 일정액의 수수료를 받을 수 있습니다.</p>
       </div>
     </div>
     <div class="modal-cta">

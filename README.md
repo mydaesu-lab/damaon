@@ -29,7 +29,8 @@ og-src.html       # og-image 소스
 3. 커밋·푸시하면 라이브에 반영됩니다.
 
 `index.html` 안의 `PRODUCTS` 배열(스크립트 상단)에도 같은 링크가 들어가므로, 급하면 그 배열만
-직접 고쳐도 됩니다. 현재 기본값은 쿠팡 검색 URL(`https://www.coupang.com/np/search?q=...`)입니다.
+직접 고쳐도 됩니다. 현재 8개 상품 모두 쿠팡파트너스 단축 링크(`https://link.coupang.com/a/...`)로
+연결되어 있습니다.
 
 ## 문구·품목 추가
 
