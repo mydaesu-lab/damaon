@@ -730,7 +730,7 @@ const PRODUCTS = {PRODUCTS_JS};
       p.tags.map(t => "<span>" + esc(t) + "</span>").join("");
     modalHook.textContent = p.hook;
     let html = part("🌡️", "왜 지금이 제철일까", "<p>" + esc(p.detail.why) + "</p>");
-    if (p.detail.sizes) html += part("📏", "크기 · 부위 안내", '<p class="m-scale">' + esc(p.detail.sizes) + "</p>");
+    if (p.detail.sizes) html += part("📏", "크기 · 부위 · 종류 안내", '<p class="m-scale">' + esc(p.detail.sizes) + "</p>");
     html += part("👀", "신선한 것 고르는 법", ul(p.detail.pick, "check"));
     html += part("🧊", "보관 · 손질 팁", ul(p.detail.keep, "num"));
     html += part("🍽️", "이렇게 먹으면 좋아요", ul(p.detail.enjoy, "check"));
