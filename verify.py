@@ -1,0 +1,192 @@
+#!/usr/bin/env python3
+"""담아온상회 로컬 검증: 콘솔/JS 오류 · 가로 넘침 · 필터 · 검색 · 상세 모달."""
+import json
+import pathlib
+import sys
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).parent
+URL = (ROOT / "index.html").as_uri()
+OUT = pathlib.Path("/workspace/browser")
+OUT.mkdir(exist_ok=True)
+
+VIEWPORTS = [
+    ("pc", 1280, 800),
+    ("mobile390", 390, 844),
+    ("mobile360", 360, 800),
+]
+
+report = {"url": URL, "viewports": {}, "tests": [], "problems": []}
+
+
+def note(name, ok, detail=""):
+    report["tests"].append({"test": name, "ok": bool(ok), "detail": detail})
+    if not ok:
+        report["problems"].append(f"{name}: {detail}")
+
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    for label, w, h in VIEWPORTS:
+        ctx = browser.new_context(viewport={"width": w, "height": h}, device_scale_factor=1,
+                                  locale="ko-KR", timezone_id="Asia/Seoul")
+        page = ctx.new_page()
+        errors, failures = [], []
+        page.on("console", lambda m: errors.append(f"{m.type}: {m.text}") if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(f"pageerror: {e}"))
+        page.on("requestfailed", lambda r: failures.append(f"{r.url} {r.failure}"))
+        page.goto(URL, wait_until="load")
+        page.wait_for_timeout(500)
+        # lazy 이미지까지 모두 로드되도록 끝까지 스크롤
+        page.evaluate("""async () => {
+            const h = document.body.scrollHeight;
+            for (let y = 0; y < h; y += 600) { window.scrollTo(0, y); await new Promise(r => setTimeout(r, 60)); }
+            window.scrollTo(0, 0);
+        }""")
+        page.wait_for_timeout(900)
+
+        m = page.evaluate("""() => ({
+            sw: document.documentElement.scrollWidth,
+            iw: window.innerWidth,
+            bw: document.body.scrollWidth,
+            imgs: Array.from(document.images).filter(i => i.getAttribute('src') && (!i.complete || i.naturalWidth === 0)).map(i => i.currentSrc || i.src),
+            cards: document.querySelectorAll('.card').length,
+            hiddenCards: Array.from(document.querySelectorAll('.card')).filter(c => c.hidden).length,
+            h1: document.querySelector('h1') ? document.querySelector('h1').innerText.replace(/\\n/g, ' ') : '',
+            title: document.title
+        })""")
+        info = {"viewport": f"{w}x{h}", **m, "console_errors": errors, "request_failures": failures}
+        report["viewports"][label] = info
+        note(f"[{label}] 콘솔·JS 오류 0", len(errors) == 0, "; ".join(errors[:4]))
+        note(f"[{label}] 요청 실패 0", len(failures) == 0, "; ".join(failures[:4]))
+        note(f"[{label}] 가로 넘침 없음", m["sw"] <= m["iw"], f"scrollWidth {m['sw']} > innerWidth {m['iw']}")
+        note(f"[{label}] 이미지 8장 로드", len(m["imgs"]) == 0, ",".join(m["imgs"][:4]))
+        note(f"[{label}] 카드 8개", m["cards"] == 8 and m["hiddenCards"] == 0, f"cards={m['cards']} hidden={m['hiddenCards']}")
+
+        page.screenshot(path=str(OUT / f"local-damaon-{label}-top.png"))
+        page.screenshot(path=str(OUT / f"local-damaon-{label}-full.png"), full_page=True)
+        if label == "pc":
+            page.click('.card[data-id="oyster"] .card-title .card-open')
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(OUT / "local-damaon-modal-pc.png"))
+            page.keyboard.press("Escape")
+        ctx.close()
+
+    # ---------------- 상호작용 (390 기준) ----------------
+    ctx = browser.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=1, locale="ko-KR")
+    page = ctx.new_page()
+    errs = []
+    page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    page.goto(URL, wait_until="load")
+    page.wait_for_timeout(400)
+
+    def visible_cards():
+        return page.evaluate("() => Array.from(document.querySelectorAll('.card')).filter(c => !c.hidden).length")
+
+    # 필터
+    page.click('.tab[data-cat="sea"]')
+    page.wait_for_timeout(200)
+    n_sea = visible_cards()
+    note("필터: 제철 수산 5개", n_sea == 5, f"visible={n_sea}")
+    page.click('.tab[data-cat="farm"]')
+    page.wait_for_timeout(150)
+    n_farm = visible_cards()
+    note("필터: 과일·농산 3개", n_farm == 3, f"visible={n_farm}")
+    note("필터: aria-pressed 갱신", page.get_attribute('.tab[data-cat="farm"]', "aria-pressed") == "true", "")
+    page.click('.tab[data-cat="all"]')
+    page.wait_for_timeout(150)
+    note("필터: 전체 복귀 8개", visible_cards() == 8, "")
+
+    # 검색
+    for q, expect in [("굴", 1), ("숙성", 1), ("제주", 2), ("딸기", 1), ("없는품목zz", 0)]:
+        page.fill("#search", q)
+        page.wait_for_timeout(250)
+        got = visible_cards()
+        note(f"검색 '{q}' → {expect}개", got == expect, f"visible={got}")
+    note("검색: 결과 없음 빈 상태 표시", page.is_visible("#empty"), "")
+    note("검색: 필터 초기화 버튼 표시", page.evaluate("() => document.querySelector('#resetBtn').classList.contains('show')"), "")
+    page.click("#emptyReset")
+    page.wait_for_timeout(200)
+    note("빈 상태 → 전체 보기 복귀", visible_cards() == 8 and not page.is_visible("#empty"), "")
+
+    # 검색어 지우기 버튼
+    page.fill("#search", "굴")
+    page.wait_for_timeout(150)
+    page.click("#searchClear")
+    page.wait_for_timeout(150)
+    note("검색어 지우기", page.input_value("#search") == "" and visible_cards() == 8, "")
+
+    # 상세 모달 (카드 클릭)
+    page.click('.card[data-id="buri"] .card-title .card-open')
+    page.wait_for_timeout(350)
+    note("모달 열림", page.is_visible(".modal.open"), "")
+    note("모달 제목", page.inner_text("#modalTitle") == "대방어", page.inner_text("#modalTitle"))
+    parts = page.eval_on_selector_all("#modalParts .m-part h3", "els => els.map(e => e.innerText.replace(/^\\S+\\s/, ''))")
+    note("모달 주요 섹션 5개", len(parts) == 5, str(parts))
+    note("모달: 고르는 법 5개", page.eval_on_selector_all("#modalParts .m-list.check li", "e => e.length") >= 5, "")
+    href = page.get_attribute("#modalBuy", "href")
+    note("모달 CTA = PRODUCTS 링크", href == json.loads((ROOT / "data" / "products.json").read_text(encoding="utf-8"))["items"][0]["affiliateUrl"], href)
+    page.screenshot(path=str(OUT / "local-damaon-modal-390.png"))
+
+    # 모달 스크롤 · 넘침
+    ov = page.evaluate("""() => {
+        const p = document.querySelector('.modal-panel');
+        const r = p.getBoundingClientRect();
+        return {left: r.left, right: r.right, iw: window.innerWidth, sw: document.documentElement.scrollWidth};
+    }""")
+    note("모달 패널 화면 안", ov["left"] >= -1 and ov["right"] <= ov["iw"] + 1, str(ov))
+
+    # ESC 닫기
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(250)
+    note("ESC로 모달 닫힘", not page.is_visible(".modal.open"), "")
+    note("닫은 뒤 body 스크롤 복구", page.evaluate("() => !document.body.classList.contains('modal-open')"), "")
+
+    # 다른 카드로 열기 (딸기)
+    page.click('.card[data-id="strawberry"] .card-title .card-open')
+    page.wait_for_timeout(300)
+    note("다른 카드 모달 제목", page.inner_text("#modalTitle") == "설향 딸기", page.inner_text("#modalTitle"))
+    page.screenshot(path=str(OUT / "local-damaon-modal-strawberry.png"))
+    page.click(".modal-cta .btn-close")
+    page.wait_for_timeout(200)
+    note("닫기 버튼 동작", not page.is_visible(".modal.open"), "")
+
+    # 배경 클릭 닫기
+    page.click('.card[data-id="oyster"] .card-title .card-open')
+    page.wait_for_timeout(300)
+    page.click(".modal-backdrop", position={"x": 5, "y": 5})
+    page.wait_for_timeout(200)
+    note("배경 클릭 닫기", not page.is_visible(".modal.open"), "")
+
+    # 카드 링크가 실제 쿠팡 검색 URL인지
+    card_href = page.get_attribute('.card[data-id="cockle"] .card-shop', "href")
+    note("카드 링크 = 쿠팡 검색", card_href.startswith("https://www.coupang.com/np/search?q="), card_href)
+
+    # 제철 달력 링크
+    page.click('.cal-open[data-open="tangerine"]')
+    page.wait_for_timeout(300)
+    note("제철 달력에서 모달 열기", page.inner_text("#modalTitle") == "제주 감귤", page.inner_text("#modalTitle"))
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(150)
+
+    # 키보드 접근: 카드 버튼 탭 포커스
+    ok_focus = page.evaluate("""() => {
+        const b = document.querySelector('.card .card-open');
+        b.focus();
+        return document.activeElement === b;
+    }""")
+    note("카드 버튼 키보드 포커스", ok_focus, "")
+
+    note("상호작용 중 콘솔 오류 0", len(errs) == 0, "; ".join(errs[:4]))
+    ctx.close()
+    browser.close()
+
+# ---------------- 1280 / 360 중간 스크롤 화면 ----------------
+report["summary"] = {
+    "tests": len(report["tests"]),
+    "passed": sum(1 for t in report["tests"] if t["ok"]),
+    "failed": sum(1 for t in report["tests"] if not t["ok"]),
+}
+print(json.dumps(report, ensure_ascii=False, indent=2))
+sys.exit(0 if report["summary"]["failed"] == 0 else 1)

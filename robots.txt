@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /og-src.html
+Disallow: /build.py
+Disallow: /verify.py
+Disallow: /render-assets.py
+Disallow: /data/
+
+Sitemap: https://mydaesu-lab.github.io/damaon/sitemap.xml
