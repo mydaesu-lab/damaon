@@ -114,6 +114,37 @@ with sync_playwright() as p:
     note("라이브 링크 8개 모두 link.coupang.com/a/", len(hrefs) == 8 and all(h and h.startswith("https://link.coupang.com/a/") for h in hrefs), str(hrefs))
     note("라이브에 옛 검색 링크 없음", not any(h and "np/search" in h for h in hrefs), str([h for h in hrefs if h and "np/search" in h]))
     ctx.close()
+
+    # ---- GA4 (라이브): 태그·config·쿠팡 클릭 이벤트 ----
+    # 클릭 테스트가 실제 GA 통계에 섞이지 않도록 수집 요청만 막고 dataLayer 로 확인합니다.
+    ctx = b.new_context(viewport={"width": 1280, "height": 800}, locale="ko-KR")
+    ctx.route("**/*google-analytics.com/**", lambda route: route.abort())
+    ctx.route("**/g/collect*", lambda route: route.abort())
+    pg = ctx.new_page()
+    ga_errs = []
+    pg.on("pageerror", lambda e: ga_errs.append(str(e)))
+    pg.on("console", lambda m: ga_errs.append(m.text) if m.type == "error" and "Failed to load resource" not in m.text else None)
+    pg.goto(URL, wait_until="load", timeout=45000)
+    pg.wait_for_timeout(1800)
+    note("라이브 GA4 gtag.js G-GFRNHP2GC4 태그", pg.evaluate(
+        "() => Array.from(document.scripts).some(s => (s.src || '').includes('googletagmanager.com/gtag/js?id=G-GFRNHP2GC4'))"), "")
+    note("라이브 GA4 config G-GFRNHP2GC4", pg.evaluate(
+        "() => (window.dataLayer || []).some(a => a && a[0] === 'config' && a[1] === 'G-GFRNHP2GC4')"), "")
+    pg.evaluate("""() => document.addEventListener('click', e => {
+        if (e.target.closest('a[target="_blank"]')) e.preventDefault();
+    }, true);""")
+    pg.click('.card[data-id="buri"] .card-shop')
+    pg.wait_for_timeout(300)
+    evs = pg.evaluate("() => (window.dataLayer || []).filter(a => a && a[0] === 'event' && a[1] === 'coupang_click').map(a => a[2])")
+    note("라이브 카드 클릭 → coupang_click", bool(evs) and evs[-1].get("item_id") == "buri" and evs[-1].get("item_name") == "대방어" and evs[-1].get("placement") == "card", str(evs))
+    pg.click('.card[data-id="oyster"] .card-title .card-open')
+    pg.wait_for_timeout(400)
+    pg.click("#modalBuy")
+    pg.wait_for_timeout(300)
+    evs = pg.evaluate("() => (window.dataLayer || []).filter(a => a && a[0] === 'event' && a[1] === 'coupang_click').map(a => a[2])")
+    note("라이브 모달 클릭 → coupang_click", bool(evs) and evs[-1].get("item_id") == "oyster" and evs[-1].get("placement") == "modal", str(evs))
+    note("라이브 GA4 테스트 중 JS 오류 0", not ga_errs, "; ".join(ga_errs[:3]))
+    ctx.close()
     b.close()
 
 res["summary"] = {"checks": len(res["checks"]), "passed": sum(1 for c in res["checks"] if c["ok"]),
