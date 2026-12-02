@@ -47,7 +47,7 @@ for idx, it in enumerate(ITEMS):
           <span class="card-season">{esc(it['seasonShort'])}</span>
         </div>
         <div class="card-body">
-          <p class="card-region">{CAT_SHORT[it['category']]} · {esc(it['region'])}</p>
+          <p class="card-region">{CAT_SHORT[it['category']]} · {esc(it['region']).replace(' · ', '·')}</p>
           <h3 class="card-title">
             <button class="card-open" type="button" data-open="{it['id']}">{esc(it['name'])}</button>
           </h3>
