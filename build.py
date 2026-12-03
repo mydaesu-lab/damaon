@@ -5,6 +5,7 @@ data/products.json -> index.html (정적 카드 + PRODUCTS 배열 + JSON-LD)
 쿠팡파트너스 링크를 바꿀 때는 data/products.json 의 affiliateUrl 만 고치고
 `python3 build.py` 를 다시 돌리면 된다.
 """
+import datetime
 import json
 import pathlib
 
@@ -12,6 +13,7 @@ ROOT = pathlib.Path(__file__).parent
 DATA = json.loads((ROOT / "data" / "products.json").read_text(encoding="utf-8"))
 ITEMS = DATA["items"]
 SITE = "https://mydaesu-lab.github.io/damaon/"
+LASTMOD = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
 
 CAT_LABEL = {"sea": "🐟 제철 수산", "farm": "🍊 과일·농산"}
 CAT_SHORT = {"sea": "수산", "farm": "과일·농산"}
@@ -37,7 +39,7 @@ EMOJI = {
 cards = []
 for idx, it in enumerate(ITEMS):
     eager = ' loading="eager" fetchpriority="high"' if idx < 2 else ' loading="lazy"'
-    cards.append(f"""      <article class="card" data-id="{it['id']}" data-cat="{it['category']}">
+    cards.append(f"""      <article class="card" id="item-{it['id']}" data-id="{it['id']}" data-cat="{it['category']}">
         <div class="card-media">
           <img src="assets/items/{it['image']}-800.webp"
                srcset="assets/items/{it['image']}-400.webp 400w, assets/items/{it['image']}-800.webp 800w"
@@ -103,8 +105,12 @@ ld = {
             "publisher": {"@type": "Organization", "name": "담아온상회"},
         },
         {
+            # 큐레이션/안내 목록이므로 항목은 Product 가 아니라 Thing 으로 둔다.
+            # Product 로 두면 구글 제품 스니펫이 offers·review·aggregateRating 을 요구하고,
+            # 이 사이트는 가격·재고·후기를 직접 제공하지 않으므로(지어낼 수 없으므로) 오류가 된다.
             "@type": "ItemList",
             "name": "12월 제철 농수산 8종",
+            "description": "산지별로 고른 12월 제철 농수산 8종. 제철인 이유와 고르는 법, 보관·손질 팁을 정리했습니다.",
             "itemListOrder": "https://schema.org/ItemListOrderAscending",
             "numberOfItems": len(ITEMS),
             "itemListElement": [
@@ -112,10 +118,11 @@ ld = {
                     "@type": "ListItem",
                     "position": n,
                     "item": {
-                        "@type": "Product",
+                        "@type": "Thing",
                         "name": f"{it['name']} ({it['region']})",
                         "description": it["hook"],
-                        "category": CAT_SHORT[it["category"]],
+                        "url": f"{SITE}#item-{it['id']}",
+                        "image": f"{SITE}assets/items/{it['image']}-800.webp",
                     },
                 }
                 for n, it in enumerate(ITEMS, start=1)
@@ -816,7 +823,7 @@ sitemap = f"""<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>{SITE}</loc>
-    <lastmod>2026-12-02</lastmod>
+    <lastmod>{LASTMOD}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>

@@ -189,6 +189,38 @@ with sync_playwright() as p:
     }""")
     note("카드 버튼 키보드 포커스", ok_focus, "")
 
+    # ---------------- 구조화 데이터(JSON-LD) ----------------
+    # 제품 스니펫 대상이 되면 안 되는 큐레이션 목록이므로 Product 타입이 없어야 한다.
+    ld_raw = page.eval_on_selector_all('script[type="application/ld+json"]', "els => els.map(e => e.textContent)")
+    note("JSON-LD 블록 1개", len(ld_raw) == 1, str(len(ld_raw)))
+    ld = None
+    try:
+        ld = json.loads(ld_raw[0])
+        note("JSON-LD 유효한 JSON", True, "")
+    except Exception as e:
+        note("JSON-LD 유효한 JSON", False, repr(e))
+    ld_text = ld_raw[0] if ld_raw else ""
+    note("JSON-LD에 Product 타입 없음", '"Product"' not in ld_text, "Product 타입이 남아 있음")
+    graph = (ld or {}).get("@graph", [])
+    types = [n.get("@type") for n in graph]
+    note("JSON-LD WebSite·ItemList 존재", "WebSite" in types and "ItemList" in types, str(types))
+    il = next((n for n in graph if n.get("@type") == "ItemList"), {})
+    els = il.get("itemListElement") or []
+    note("ItemList 8개 항목", il.get("numberOfItems") == 8 and len(els) == 8,
+         f"numberOfItems={il.get('numberOfItems')} elements={len(els)}")
+    note("ListItem 항목 @type Thing", all((e.get("item") or {}).get("@type") == "Thing" for e in els),
+         str([(e.get("item") or {}).get("@type") for e in els]))
+    note("ListItem position 1~8", [e.get("position") for e in els] == list(range(1, 9)),
+         str([e.get("position") for e in els]))
+    frag = page.evaluate("""(urls) => urls.map(u => {
+        const id = (u.split('#')[1] || '');
+        const el = id ? document.getElementById(id) : null;
+        return {id: id, ok: !!el && el.classList.contains('card')};
+    })""", [(e.get("item") or {}).get("url", "") for e in els])
+    note("항목 url 앵커가 실제 카드", bool(frag) and all(f["ok"] for f in frag), str(frag))
+    imgs = [(e.get("item") or {}).get("image", "") for e in els]
+    note("항목 image 절대주소", all(i.startswith("https://mydaesu-lab.github.io/damaon/assets/items/") for i in imgs), str(imgs[:2]))
+
     note("상호작용 중 콘솔 오류 0", len(errs) == 0, "; ".join(errs[:4]))
     ctx.close()
 

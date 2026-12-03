@@ -60,6 +60,7 @@
     {
       "@type": "ItemList",
       "name": "12월 제철 농수산 8종",
+      "description": "산지별로 고른 12월 제철 농수산 8종. 제철인 이유와 고르는 법, 보관·손질 팁을 정리했습니다.",
       "itemListOrder": "https://schema.org/ItemListOrderAscending",
       "numberOfItems": 8,
       "itemListElement": [
@@ -67,80 +68,88 @@
           "@type": "ListItem",
           "position": 1,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "대방어 (제주 · 동해)",
             "description": "겨울 바다가 키운 기름. 뱃살 한 점에 소주 한 잔이 따라옵니다.",
-            "category": "수산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-buri",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/buri-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 2,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "통영 생굴 (통영 · 거제)",
             "description": "찬바람이 불수록 알이 꽉 찹니다. 12월 굴은 우유처럼 뽀얗습니다.",
-            "category": "수산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-oyster",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/oyster-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 3,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "구룡포 과메기 (포항 구룡포)",
             "description": "겨울 바닷바람에 말려 기름을 살린 꽁치. 김에 싸면 그만입니다.",
-            "category": "수산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-gwamegi",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/gwamegi-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 4,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "벌교 새꼬막 (전남 보성 벌교)",
             "description": "여자만 갯벌의 겨울 꼬막은 부채살 골이 깊고 단맛이 진합니다.",
-            "category": "수산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-cockle",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/cockle-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 5,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "완도 활전복 (전남 완도)",
             "description": "살이 두껍고 씹을수록 단맛. 미수만 알면 고르기가 쉬워집니다.",
-            "category": "수산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-abalone",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/abalone-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 6,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "제주 감귤 (제주 노지 · 타이벡)",
             "description": "12월 제주는 귤밭이 노랗습니다. 껍질 얇고 묵직한 녀석이 답입니다.",
-            "category": "과일·농산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-tangerine",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/tangerine-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 7,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "설향 딸기 (논산 · 산청)",
             "description": "겨울 딸기의 시작. 설향은 맛보다 향이 먼저 옵니다.",
-            "category": "과일·농산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-strawberry",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/strawberry-800.webp"
           }
         },
         {
           "@type": "ListItem",
           "position": 8,
           "item": {
-            "@type": "Product",
+            "@type": "Thing",
             "name": "해남 꿀고구마 (전남 해남 · 베니하루카)",
             "description": "구우면 꿀이 흐르는 베니하루카. 지금이 가장 달 때입니다.",
-            "category": "과일·농산"
+            "url": "https://mydaesu-lab.github.io/damaon/#item-sweetpotato",
+            "image": "https://mydaesu-lab.github.io/damaon/assets/items/sweetpotato-800.webp"
           }
         }
       ]
@@ -487,7 +496,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
   </section>
 
   <div class="grid" id="grid">
-      <article class="card" data-id="buri" data-cat="sea">
+      <article class="card" id="item-buri" data-id="buri" data-cat="sea">
         <div class="card-media">
           <img src="assets/items/buri-800.webp"
                srcset="assets/items/buri-400.webp 400w, assets/items/buri-800.webp 800w"
@@ -514,7 +523,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="oyster" data-cat="sea">
+      <article class="card" id="item-oyster" data-id="oyster" data-cat="sea">
         <div class="card-media">
           <img src="assets/items/oyster-800.webp"
                srcset="assets/items/oyster-400.webp 400w, assets/items/oyster-800.webp 800w"
@@ -541,7 +550,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="gwamegi" data-cat="sea">
+      <article class="card" id="item-gwamegi" data-id="gwamegi" data-cat="sea">
         <div class="card-media">
           <img src="assets/items/gwamegi-800.webp"
                srcset="assets/items/gwamegi-400.webp 400w, assets/items/gwamegi-800.webp 800w"
@@ -568,7 +577,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="cockle" data-cat="sea">
+      <article class="card" id="item-cockle" data-id="cockle" data-cat="sea">
         <div class="card-media">
           <img src="assets/items/cockle-800.webp"
                srcset="assets/items/cockle-400.webp 400w, assets/items/cockle-800.webp 800w"
@@ -595,7 +604,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="abalone" data-cat="sea">
+      <article class="card" id="item-abalone" data-id="abalone" data-cat="sea">
         <div class="card-media">
           <img src="assets/items/abalone-800.webp"
                srcset="assets/items/abalone-400.webp 400w, assets/items/abalone-800.webp 800w"
@@ -622,7 +631,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="tangerine" data-cat="farm">
+      <article class="card" id="item-tangerine" data-id="tangerine" data-cat="farm">
         <div class="card-media">
           <img src="assets/items/tangerine-800.webp"
                srcset="assets/items/tangerine-400.webp 400w, assets/items/tangerine-800.webp 800w"
@@ -649,7 +658,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="strawberry" data-cat="farm">
+      <article class="card" id="item-strawberry" data-id="strawberry" data-cat="farm">
         <div class="card-media">
           <img src="assets/items/strawberry-800.webp"
                srcset="assets/items/strawberry-400.webp 400w, assets/items/strawberry-800.webp 800w"
@@ -676,7 +685,7 @@ table.cal tbody td{text-align:center;padding:9px 6px;border-bottom:1px solid #f1
           </div>
         </div>
       </article>
-      <article class="card" data-id="sweetpotato" data-cat="farm">
+      <article class="card" id="item-sweetpotato" data-id="sweetpotato" data-cat="farm">
         <div class="card-media">
           <img src="assets/items/sweetpotato-800.webp"
                srcset="assets/items/sweetpotato-400.webp 400w, assets/items/sweetpotato-800.webp 800w"
